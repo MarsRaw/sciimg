@@ -36,8 +36,8 @@ pub fn get_default_output_format() -> Result<OutputFormat> {
     }
 }
 
-pub fn determine_output_format_from_filename(filename: &str) -> Result<OutputFormat> {
-    if let Some(extension) = Path::new(filename).extension().and_then(OsStr::to_str) {
+pub fn determine_output_format_from_filename<P: AsRef<Path>>(filename: P) -> Result<OutputFormat> {
+    if let Some(extension) = filename.as_ref().extension().and_then(OsStr::to_str) {
         match extension.to_string().to_uppercase().as_str() {
             "DNG" => Ok(OutputFormat::DNG),
             "PNG" => Ok(OutputFormat::PNG),
@@ -53,15 +53,15 @@ pub fn determine_output_format_from_filename(filename: &str) -> Result<OutputFor
     }
 }
 
-pub fn replace_extension_with(filename: &str, new_extension: &str) -> Result<String> {
-    if let Some(new_filename) = Path::new(filename).with_extension(new_extension).to_str() {
+pub fn replace_extension_with<P: AsRef<Path>>(filename: P, new_extension: &str) -> Result<String> {
+    if let Some(new_filename) = filename.as_ref().with_extension(new_extension).to_str() {
         Ok(new_filename.to_string())
     } else {
         Err(anyhow!("Unable to replace filename"))
     }
 }
 
-pub fn replace_extension_for(filename: &str, format: OutputFormat) -> Result<String> {
+pub fn replace_extension_for<P: AsRef<Path>>(filename: P, format: OutputFormat) -> Result<String> {
     match format {
         OutputFormat::DNG => replace_extension_with(filename, "dng"),
         OutputFormat::PNG => replace_extension_with(filename, "png"),
@@ -72,16 +72,16 @@ pub fn replace_extension_for(filename: &str, format: OutputFormat) -> Result<Str
 
 /// Saves an image to the specified path. The format (png, tiff, dng, etc) is determined from the
 /// filename extension.
-pub fn save_image_to(output_file_name: &str, image: &Image) -> Result<()> {
-    match determine_output_format_from_filename(output_file_name) {
+pub fn save_image_to<P: AsRef<Path>>(output_file_name: P, image: &Image) -> Result<()> {
+    match determine_output_format_from_filename(&output_file_name) {
         Ok(format) => save_image_with_format(output_file_name, format, image),
         Err(why) => Err(why),
     }
 }
 
 /// Saves an image to the specified path. Forces an output format
-pub fn save_image_with_format(
-    output_file_name: &str,
+pub fn save_image_with_format<P: AsRef<Path>>(
+    output_file_name: P,
     format: OutputFormat,
     image: &Image,
 ) -> Result<()> {
@@ -125,12 +125,12 @@ pub fn save_image_with_format(
     }
 }
 
-pub fn save_image_mono_using_band(
-    output_file_name: &str,
+pub fn save_image_mono_using_band<P: AsRef<Path>>(
+    output_file_name: P,
     image: &Image,
     use_band: usize,
 ) -> Result<()> {
-    match determine_output_format_from_filename(output_file_name) {
+    match determine_output_format_from_filename(&output_file_name) {
         Ok(format) => {
             save_image_mono_using_band_with_format(output_file_name, format, image, use_band)
         }
@@ -138,8 +138,8 @@ pub fn save_image_mono_using_band(
     }
 }
 
-pub fn save_image_mono_using_band_with_format(
-    output_file_name: &str,
+pub fn save_image_mono_using_band_with_format<P: AsRef<Path>>(
+    output_file_name: P,
     format: OutputFormat,
     image: &Image,
     use_band: usize,

@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::output;
 use crate::output::OutputFormat;
 use crate::resize::ResizeFilter;
@@ -180,13 +182,13 @@ impl Image {
         })
     }
 
-    pub fn open_str(file_path: &str) -> Result<Image> {
+    pub fn open_str<P: AsRef<Path>>(file_path: P) -> Result<Image> {
         Image::open(file_path)
     }
 
-    pub fn open(file_path: &str) -> Result<Image> {
-        if !path::file_exists(file_path) {
-            panic!("File not found: {}", file_path);
+    pub fn open<P: AsRef<Path>>(file_path: P) -> Result<Image> {
+        if !path::file_exists(&file_path) {
+            panic!("File not found: {:?}", file_path.as_ref());
         }
 
         let buffer = open(file_path).unwrap();
@@ -213,9 +215,9 @@ impl Image {
     /// # Arguments
     /// * `file_path` - Path to the JPEG file
     /// * `zero_high_freq_ac` - If true, zeros out the 63rd AC coefficient in DCT blocks
-    pub fn open_bayer_jpeg(file_path: &str, zero_high_freq_ac: bool) -> Result<Image> {
-        if !path::file_exists(file_path) {
-            return Err(anyhow!("File not found: {}", file_path));
+    pub fn open_bayer_jpeg<P: AsRef<Path>>(file_path: P, zero_high_freq_ac: bool) -> Result<Image> {
+        if !path::file_exists(&file_path) {
+            return Err(anyhow!("File not found: {:?}", file_path.as_ref()));
         }
 
         let file = std::fs::File::open(file_path)?;
@@ -1072,14 +1074,14 @@ impl Image {
         self.normalize_to_16bit_with_max(255.0);
     }
 
-    pub fn save(&self, to_file: &str) -> Result<()> {
+    pub fn save<P: AsRef<Path>>(&self, to_file: P) -> Result<()> {
         match output::get_default_output_format() {
             Ok(format) => output::save_image_with_format(to_file, format, self),
             Err(why) => Err(why),
         }
     }
 
-    pub fn save_with_format(&self, to_file: &str, format: OutputFormat) -> Result<()> {
+    pub fn save_with_format<P: AsRef<Path>>(&self, to_file: P, format: OutputFormat) -> Result<()> {
         output::save_image_with_format(to_file, format, self)
     }
 

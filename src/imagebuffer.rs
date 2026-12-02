@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::{
     Dn, DnVec, MaskVec, MaskedDnVec, MinMax, VecMath, enums, image::Image, max, min, output,
     output::OutputFormat, path,
@@ -280,9 +282,9 @@ impl ImageBuffer {
         ImageBuffer::from_vec_as_mode(&v, width, height, enums::ImageMode::U16BIT)
     }
 
-    pub fn from_file(file_path: &str) -> Result<ImageBuffer> {
-        if !path::file_exists(file_path) {
-            panic!("File not found: {}", file_path);
+    pub fn from_file<P: AsRef<Path>>(file_path: P) -> Result<ImageBuffer> {
+        if !path::file_exists(&file_path) {
+            panic!("File not found: {:?}", file_path.as_ref());
         }
 
         let image_data = open(file_path).unwrap().into_luma16();

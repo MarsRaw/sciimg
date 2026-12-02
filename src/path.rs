@@ -1,37 +1,72 @@
 use std::env;
 use std::ffi::OsStr;
 use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-pub fn get_extension(chk_path: &str) -> Option<&str> {
-    Path::new(chk_path).extension().and_then(OsStr::to_str)
+pub trait PathToStringExt {
+    fn to_string(&self) -> String;
+}
+
+impl PathToStringExt for PathBuf {
+    fn to_string(&self) -> String {
+        self.to_string_lossy().into_owned()
+    }
+}
+
+impl PathToStringExt for OsStr {
+    fn to_string(&self) -> String {
+        self.to_string_lossy().into_owned()
+    }
+}
+
+impl PathToStringExt for Path {
+    fn to_string(&self) -> String {
+        self.to_string_lossy().into_owned()
+    }
+}
+
+pub fn get_extension<P: AsRef<Path>>(chk_path: P) -> Option<String> {
+    chk_path.as_ref().extension().map(|e| e.to_string())
 }
 
 // Checks if file exists.
-pub fn file_exists(chk_path: &str) -> bool {
-    Path::new(&chk_path).exists()
+pub fn file_exists<P: AsRef<Path>>(chk_path: P) -> bool {
+    chk_path.as_ref().exists()
 }
 
-pub fn file_readable(chk_path: &str) -> bool {
+pub fn file_readable<P: AsRef<Path>>(chk_path: P) -> bool {
     File::open(chk_path).is_ok()
 }
 
-pub fn basename(chk_path: &str) -> String {
-    String::from(Path::new(&chk_path).file_name().unwrap().to_str().unwrap())
+pub fn basename<P: AsRef<Path>>(chk_path: P) -> String {
+    chk_path
+        .as_ref()
+        .file_name()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default()
+        .to_string()
 }
 
-pub fn file_writable(chk_path: &str) -> bool {
-    let path = Path::new(&chk_path);
-    !path.metadata().unwrap().permissions().readonly()
+pub fn file_writable<P: AsRef<Path>>(chk_path: P) -> bool {
+    !chk_path
+        .as_ref()
+        .metadata()
+        .unwrap()
+        .permissions()
+        .readonly()
 }
 
-pub fn get_parent(chk_path: &str) -> String {
-    let path = Path::new(&chk_path);
-    let parent = path.parent().unwrap();
-    String::from(parent.to_str().unwrap())
+pub fn get_parent<P: AsRef<Path>>(chk_path: P) -> String {
+    chk_path
+        .as_ref()
+        .parent()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string()
 }
 
-pub fn parent_exists(chk_path: &str) -> bool {
+pub fn parent_exists<P: AsRef<Path>>(chk_path: P) -> bool {
     let parent = get_parent(chk_path);
     if !parent.is_empty() {
         file_exists(parent.as_str())
@@ -40,7 +75,7 @@ pub fn parent_exists(chk_path: &str) -> bool {
     }
 }
 
-pub fn parent_writable(chk_path: &str) -> bool {
+pub fn parent_writable<P: AsRef<Path>>(chk_path: P) -> bool {
     let parent = get_parent(chk_path);
     if !parent.is_empty() {
         file_writable(parent.as_str())
@@ -49,8 +84,9 @@ pub fn parent_writable(chk_path: &str) -> bool {
     }
 }
 
-pub fn parent_exists_and_writable(chk_path: &str) -> bool {
-    parent_exists(chk_path) && parent_writable(chk_path)
+pub fn parent_exists_and_writable<P: AsRef<Path>>(chk_path: P) -> bool {
+    let path = chk_path.as_ref();
+    parent_exists(path) && parent_writable(path)
 }
 
 pub fn cwd() -> String {

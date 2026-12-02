@@ -4,7 +4,7 @@ const INPAINT_TEST_IMAGE: &str = "tests/testdata/MSL_MAHLI_INPAINT_Sol2904_V1.pn
 
 #[test]
 fn test_find_starting_point() {
-    let inpaint_mask = ImageBuffer::from_file(&String::from(INPAINT_TEST_IMAGE)).unwrap();
+    let inpaint_mask = ImageBuffer::from_file(INPAINT_TEST_IMAGE).unwrap();
 
     let start_point = inpaint::find_starting_point(&inpaint_mask);
 

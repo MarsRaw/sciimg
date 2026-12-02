@@ -40,7 +40,7 @@ fn rayon(img: &mut Image, sigma: f32) {
 }
 
 fn setup_benchmark_data() -> Image {
-    Image::open(&String::from(INPAINT_TEST_IMAGE)).unwrap()
+    Image::open(INPAINT_TEST_IMAGE).unwrap()
 }
 
 fn benchmark_gaussian_blur(c: &mut Criterion) {
