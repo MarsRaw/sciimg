@@ -74,6 +74,23 @@ impl Default for Point {
 }
 
 impl Point {
+    pub fn default_rgb() -> Self {
+        Point {
+            x: 0.0,
+            y: 0.0,
+            color: Color::new_rgb(0.0, 0.0, 0.0),
+        }
+    }
+
+    pub fn reuse_rgb(&mut self, x: f64, y: f64, r: f64, g: f64, b: f64) -> &Self {
+        self.x = x;
+        self.y = y;
+        self.color.values[0] = r;
+        self.color.values[1] = g;
+        self.color.values[2] = b;
+        self
+    }
+
     /// Simple creation for a Point.
     pub fn create_rgb(x: f64, y: f64, r: f64, g: f64, b: f64) -> Self {
         Point {
@@ -81,6 +98,13 @@ impl Point {
             y,
             color: Color::new_rgb(r, g, b),
         }
+    }
+
+    pub fn reuse_mono(&mut self, x: f64, y: f64, v: f64) -> &Self {
+        self.x = x;
+        self.y = y;
+        self.color.values[0] = v;
+        self
     }
 
     pub fn create_mono(x: f64, y: f64, v: f64) -> Self {
@@ -100,112 +124,101 @@ impl Point {
     }
 }
 
-/// A triangle (polygon) of three two-dimensional points
-pub struct Triangle {
-    pub p0: Point,
-    pub p1: Point,
-    pub p2: Point,
+#[inline]
+pub fn tri_sign2(p0_x: f64, p0_y: f64, p1: &Point, p2: &Point) -> f64 {
+    (p0_x - p2.x) * (p1.y - p2.y) - (p1.x - p2.x) * (p0_y - p2.y)
 }
 
-impl Triangle {
-    /// Determine if a two dimensional point is contained within the  area bounded by the triangle
-    pub fn contains(&self, x: f64, y: f64) -> bool {
-        let p = Point::create(x, y);
-        let b0 = Triangle::sign(&p, &self.p0, &self.p1) <= 0.0;
-        let b1 = Triangle::sign(&p, &self.p1, &self.p2) <= 0.0;
-        let b2 = Triangle::sign(&p, &self.p2, &self.p0) <= 0.0;
+#[inline]
+pub fn tri_sign(p0: &Point, p1: &Point, p2: &Point) -> f64 {
+    (p0.x - p2.x) * (p1.y - p2.y) - (p1.x - p2.x) * (p0.y - p2.y)
+}
 
-        (b0 == b1) && (b1 == b2)
-    }
+#[inline]
+pub fn tri_contains(p0: &Point, p1: &Point, p2: &Point, x: f64, y: f64) -> bool {
+    let b0 = tri_sign2(x, y, p0, p1) <= 0.0;
+    let b1 = tri_sign2(x, y, p1, p2) <= 0.0;
+    let b2 = tri_sign2(x, y, p2, p0) <= 0.0;
 
-    pub fn sign(p0: &Point, p1: &Point, p2: &Point) -> f64 {
-        (p0.x - p2.x) * (p1.y - p2.y) - (p1.x - p2.x) * (p0.y - p2.y)
-    }
+    (b0 == b1) && (b1 == b2)
+}
 
-    pub fn x_min(&self) -> f64 {
-        min!(self.p0.x, self.p1.x, self.p2.x)
-    }
+#[inline]
+#[allow(clippy::too_many_arguments)]
+pub fn tri_interpolate_color_channel(
+    p0: &Point,
+    p1: &Point,
+    p2: &Point,
+    x: f64,
+    y: f64,
+    c0: f64,
+    c1: f64,
+    c2: f64,
+) -> f64 {
+    let det = p0.x * p1.y - p1.x * p0.y + p1.x * p2.y - p2.x * p1.y + p2.x * p0.y - p0.x * p2.y;
+    let a = ((p1.y - p2.y) * c0 + (p2.y - p0.y) * c1 + (p0.y - p1.y) * c2) / det;
+    let b = ((p2.x - p1.x) * c0 + (p0.x - p2.x) * c1 + (p1.x - p0.x) * c2) / det;
+    let c = ((p1.x * p2.y - p2.x * p1.y) * c0
+        + (p2.x * p0.y - p0.x * p2.y) * c1
+        + (p0.x * p1.y - p1.x * p0.y) * c2)
+        / det;
 
-    pub fn x_max(&self) -> f64 {
-        max!(self.p0.x, self.p1.x, self.p2.x)
-    }
+    a * x + b * y + c
+}
 
-    pub fn y_min(&self) -> f64 {
-        min!(self.p0.y, self.p1.y, self.p2.y)
-    }
-
-    pub fn y_max(&self) -> f64 {
-        max!(self.p0.y, self.p1.y, self.p2.y)
-    }
-
-    /// Determines an interpolated single-channel color value for a point in the triangle
-    pub fn interpolate_color_channel(&self, x: f64, y: f64, c0: f64, c1: f64, c2: f64) -> f64 {
-        let det = self.p0.x * self.p1.y - self.p1.x * self.p0.y + self.p1.x * self.p2.y
-            - self.p2.x * self.p1.y
-            + self.p2.x * self.p0.y
-            - self.p0.x * self.p2.y;
-        let a = ((self.p1.y - self.p2.y) * c0
-            + (self.p2.y - self.p0.y) * c1
-            + (self.p0.y - self.p1.y) * c2)
-            / det;
-        let b = ((self.p2.x - self.p1.x) * c0
-            + (self.p0.x - self.p2.x) * c1
-            + (self.p1.x - self.p0.x) * c2)
-            / det;
-        let c = ((self.p1.x * self.p2.y - self.p2.x * self.p1.y) * c0
-            + (self.p2.x * self.p0.y - self.p0.x * self.p2.y) * c1
-            + (self.p0.x * self.p1.y - self.p1.x * self.p0.y) * c2)
-            / det;
-
-        a * x + b * y + c
-    }
-
-    /// Determines an interpolated three-channel (RGB) color value for a point in the triangle
-    pub fn interpolate_color_rgb(&self, x: f64, y: f64) -> Color {
-        Color::new_rgb(
-            self.interpolate_color_channel(
-                x,
-                y,
-                self.p0.color.get_channel_value(0),
-                self.p1.color.get_channel_value(0),
-                self.p2.color.get_channel_value(0),
-            ),
-            self.interpolate_color_channel(
-                x,
-                y,
-                self.p0.color.get_channel_value(1),
-                self.p1.color.get_channel_value(1),
-                self.p2.color.get_channel_value(1),
-            ),
-            self.interpolate_color_channel(
-                x,
-                y,
-                self.p0.color.get_channel_value(2),
-                self.p1.color.get_channel_value(2),
-                self.p2.color.get_channel_value(2),
-            ),
-        )
-    }
-
-    /// Determines an interpolated three-channel (RGB) color value for a point in the triangle
-    pub fn interpolate_color_mono(&self, x: f64, y: f64) -> Color {
-        Color::new_mono(self.interpolate_color_channel(
+#[inline]
+pub fn tri_interpolate_color_rgb(
+    p0: &Point,
+    p1: &Point,
+    p2: &Point,
+    x: f64,
+    y: f64,
+) -> (f64, f64, f64) {
+    (
+        tri_interpolate_color_channel(
+            p0,
+            p1,
+            p2,
             x,
             y,
-            self.p0.color.get_channel_value(0),
-            self.p1.color.get_channel_value(0),
-            self.p2.color.get_channel_value(0),
-        ))
-    }
+            p0.color.get_channel_value(0),
+            p1.color.get_channel_value(0),
+            p2.color.get_channel_value(0),
+        ),
+        tri_interpolate_color_channel(
+            p0,
+            p1,
+            p2,
+            x,
+            y,
+            p0.color.get_channel_value(1),
+            p1.color.get_channel_value(1),
+            p2.color.get_channel_value(1),
+        ),
+        tri_interpolate_color_channel(
+            p0,
+            p1,
+            p2,
+            x,
+            y,
+            p0.color.get_channel_value(2),
+            p1.color.get_channel_value(2),
+            p2.color.get_channel_value(2),
+        ),
+    )
+}
 
-    /// Determines an interpolated three-channel (RGB) color value for a point in the triangle
-    pub fn interpolate_color(&self, x: f64, y: f64) -> Color {
-        self.interpolate_color_rgb(x, y)
-        // match self.p0.color.channels {
-        //     Channels::Mono => self.interpolate_color_mono(x, y),
-        //     Channels::RGB => self.interpolate_color_rgb(x, y),
-        // }
-    }
+#[inline]
+pub fn tri_interpolate_color_mono(
+    p0: &Point,
+    p1: &Point,
+    p2: &Point,
+    x: f64,
+    y: f64,
+) -> (f64, f64, f64) {
+    let g = p0.color.get_channel_value(0);
+    let interp_g = tri_interpolate_color_channel(p0, p1, p2, x, y, g, g, g);
+    (interp_g, interp_g, interp_g)
 }
 
 /// Defines a buffer that can be drawn on using triangle or square polygons.
@@ -217,12 +230,14 @@ pub trait Drawable {
     fn create_masked(width: usize, height: usize, mask_value: bool) -> Self;
 
     /// Paint a triangle on the buffer.
-    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool);
+    fn paint_tri(&mut self, p0: &Point, p1: &Point, p2: &Point, avg_pixels: bool);
 
     /// Paint a triangle on the buffer.
     fn paint_tri_with_channel_rule<F: Fn(usize) -> bool>(
         &mut self,
-        tri: &Triangle,
+        p0: &Point,
+        p1: &Point,
+        p2: &Point,
         avg_pixels: bool,
         channel_rule: F,
     );
@@ -270,23 +285,26 @@ impl Drawable for Image {
         self.height
     }
 
-    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool) {
-        self.paint_tri_with_channel_rule(tri, avg_pixels, |_| true);
+    fn paint_tri(&mut self, p0: &Point, p1: &Point, p2: &Point, avg_pixels: bool) {
+        self.paint_tri_with_channel_rule(p0, p1, p2, avg_pixels, |_| true);
     }
 
     //pub fn unwrap_or_else<F: FnOnce(E) -> T>(self, op: F) -> T {
     fn paint_tri_with_channel_rule<F: Fn(usize) -> bool>(
         &mut self,
-        tri: &Triangle,
+        p0: &Point,
+        p1: &Point,
+        p2: &Point,
         avg_pixels: bool,
         channel_rule: F,
     ) {
-        let min_x = tri.x_min().floor() as usize;
-        let max_x = tri.x_max().ceil() as usize;
-        let min_y = tri.y_min().floor() as usize;
-        let max_y = tri.y_max().ceil() as usize;
+        let min_x = min!(p0.x, p1.x, p2.x).floor() as usize;
+        let max_x = max!(p0.x, p1.x, p2.x).ceil() as usize;
 
-        let num_channels = match tri.p0.color.channels {
+        let min_y = min!(p0.y, p1.y, p2.y).floor() as usize;
+        let max_y = max!(p0.y, p1.y, p2.y).ceil() as usize;
+
+        let num_channels = match p0.color.channels {
             Channels::Mono => 1,
             Channels::RGB => 3,
         };
@@ -298,14 +316,23 @@ impl Drawable for Image {
         if max_x - min_x < 100 && max_y - min_y < 100 {
             for y in min_y..=max_y {
                 for x in min_x..=max_x {
-                    if x < self.width && y < self.height && tri.contains(x as f64, y as f64) {
-                        let interpolated_color: Color = tri.interpolate_color(x as f64, y as f64);
+                    if x < self.width
+                        && y < self.height
+                        && tri_contains(p0, p1, p2, x as f64, y as f64)
+                    {
+                        let interp_color =
+                            tri_interpolate_color_rgb(p0, p1, p2, x as f64, y as f64);
 
                         let point_mask = self.get_band(0).get_mask_at_point(x, y);
                         self.put_alpha(x, y, true);
 
                         for channel in 0..num_channels {
-                            let mut v = interpolated_color.get_channel_value(channel);
+                            let mut v = match channel {
+                                0 => interp_color.0,
+                                1 => interp_color.1,
+                                2 => interp_color.2,
+                                _ => panic!("Too many channels!"),
+                            };
                             let v0 = self.get_band(channel).get(x, y) as f64;
                             if point_mask && avg_pixels && v0 > 0.0 {
                                 v = (v + v0) / 2.0;
@@ -337,24 +364,8 @@ impl Drawable for Image {
         avg_pixels: bool,
         channel_rule: F,
     ) {
-        self.paint_tri_with_channel_rule(
-            &Triangle {
-                p0: tl.clone(),
-                p1: bl.clone(),
-                p2: tr.clone(),
-            },
-            avg_pixels,
-            |c| channel_rule(c),
-        );
-        self.paint_tri_with_channel_rule(
-            &Triangle {
-                p0: tr.clone(),
-                p1: bl.clone(),
-                p2: br.clone(),
-            },
-            avg_pixels,
-            |c| channel_rule(c),
-        );
+        self.paint_tri_with_channel_rule(tl, bl, tr, avg_pixels, |c| channel_rule(c));
+        self.paint_tri_with_channel_rule(tr, bl, br, avg_pixels, |c| channel_rule(c));
     }
 
     fn to_mono(&mut self) {
