@@ -209,16 +209,26 @@ pub fn tri_interpolate_color_rgb(
 }
 
 #[inline]
-pub fn tri_interpolate_color_mono(
+pub fn tri_interpolate_color_for_channel(
     p0: &Point,
     p1: &Point,
     p2: &Point,
     x: f64,
     y: f64,
-) -> (f64, f64, f64) {
-    let g = p0.color.get_channel_value(0);
-    let interp_g = tri_interpolate_color_channel(p0, p1, p2, x, y, g, g, g);
-    (interp_g, interp_g, interp_g)
+    channel: usize,
+) -> f64 {
+    let v0 = p0.color.get_channel_value(channel);
+    let v1 = p1.color.get_channel_value(channel);
+    let v2 = p2.color.get_channel_value(channel);
+    tri_interpolate_color_channel(p0, p1, p2, x, y, v0, v1, v2)
+}
+
+#[inline]
+pub fn tri_interpolate_color_mono(p0: &Point, p1: &Point, p2: &Point, x: f64, y: f64) -> f64 {
+    let v0 = p0.color.get_channel_value(0);
+    let v1 = p1.color.get_channel_value(0);
+    let v2 = p2.color.get_channel_value(0);
+    tri_interpolate_color_channel(p0, p1, p2, x, y, v0, v1, v2)
 }
 
 /// Defines a buffer that can be drawn on using triangle or square polygons.
@@ -228,6 +238,12 @@ pub trait Drawable {
 
     /// Create a simple three-channel image buffer
     fn create_masked(width: usize, height: usize, mask_value: bool) -> Self;
+
+    /// Create a simple three-channel image buffer
+    fn create_mono(width: usize, height: usize) -> Self;
+
+    /// Create a simple three-channel image buffer
+    fn create_mono_masked(width: usize, height: usize, mask_value: bool) -> Self;
 
     /// Paint a triangle on the buffer.
     fn paint_tri(&mut self, p0: &Point, p1: &Point, p2: &Point, avg_pixels: bool);
@@ -277,6 +293,14 @@ impl Drawable for Image {
         Image::new_with_bands_masked(width, height, 3, ImageMode::U16BIT, mask_value).unwrap()
     }
 
+    fn create_mono(width: usize, height: usize) -> Self {
+        Image::new_with_bands_masked(width, height, 1, ImageMode::U16BIT, true).unwrap()
+    }
+
+    fn create_mono_masked(width: usize, height: usize, mask_value: bool) -> Self {
+        Image::new_with_bands_masked(width, height, 1, ImageMode::U16BIT, mask_value).unwrap()
+    }
+
     fn get_width(&self) -> usize {
         self.width
     }
@@ -320,28 +344,44 @@ impl Drawable for Image {
                         && y < self.height
                         && tri_contains(p0, p1, p2, x as f64, y as f64)
                     {
-                        let interp_color =
-                            tri_interpolate_color_rgb(p0, p1, p2, x as f64, y as f64);
-
                         let point_mask = self.get_band(0).get_mask_at_point(x, y);
                         self.put_alpha(x, y, true);
 
                         for channel in 0..num_channels {
-                            let mut v = match channel {
-                                0 => interp_color.0,
-                                1 => interp_color.1,
-                                2 => interp_color.2,
-                                _ => panic!("Too many channels!"),
-                            };
-                            let v0 = self.get_band(channel).get(x, y) as f64;
-                            if point_mask && avg_pixels && v0 > 0.0 {
-                                v = (v + v0) / 2.0;
+                            let mut value = tri_interpolate_color_for_channel(
+                                p0, p1, p2, x as f64, y as f64, channel,
+                            );
+
+                            if point_mask
+                                && avg_pixels
+                                && let v0 = self.get_band(channel).get(x, y) as f64
+                                && v0 > 0.0
+                            {
+                                value = (value + v0) / 2.0;
                             }
 
                             if channel_rule(channel) {
-                                self.put(x, y, v as f32, channel);
+                                self.put(x, y, value as f32, channel);
                             }
                         }
+
+                        // let interp_color = match p0.color.channels {
+                        //     Channels::RGB => {
+                        //         tri_interpolate_color_rgb(p0, p1, p2, x as f64, y as f64)
+                        //     }
+                        //     Channels::Mono => {
+                        //         tri_interpolate_color_mono(p0, p1, p2, x as f64, y as f64)
+                        //     }
+                        // };
+
+                        // for channel in 0..num_channels {
+                        //     let mut v = match channel {
+                        //         0 => interp_color.0,
+                        //         1 => interp_color.1,
+                        //         2 => interp_color.2,
+                        //         _ => panic!("Too many channels!"),
+                        //     };
+                        // }
                     }
                 }
             }
