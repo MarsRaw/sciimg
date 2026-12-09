@@ -49,30 +49,23 @@ pub static TOLERANCE: f64 = 1e-12;
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Cahvore {
     // Camera center vector C
-    #[serde(with = "crate::vector::vector_format")]
     pub c: Vector,
 
     // Camera axis unit vector A
-    #[serde(with = "crate::vector::vector_format")]
     pub a: Vector,
 
     // Horizontal information vector H
-    #[serde(with = "crate::vector::vector_format")]
     pub h: Vector,
 
     // Vertical information vector V
-    #[serde(with = "crate::vector::vector_format")]
     pub v: Vector,
 
     // Optical axis unit vector O
-    #[serde(with = "crate::vector::vector_format")]
     pub o: Vector,
 
     // Radial lens distortion coefficients
-    #[serde(with = "crate::vector::vector_format")]
     pub r: Vector,
 
-    #[serde(with = "crate::vector::vector_format")]
     pub e: Vector,
 
     pub pupil_type: PupilType,

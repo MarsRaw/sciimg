@@ -1,10 +1,12 @@
 use crate::{enums::Axis, util::string_is_valid_f64};
 use anyhow::Result;
+use serde::Deserialize;
+use serde::Serialize;
 use std::ops::Index;
 use std::ops::IndexMut;
 use std::ops::{Add, Div, Mul, Sub};
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Vector {
     pub x: f64,
     pub y: f64,

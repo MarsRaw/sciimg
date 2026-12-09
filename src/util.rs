@@ -1,3 +1,4 @@
+use crate::numeric::Numeric;
 use crate::path;
 
 use std::str::FromStr;
@@ -6,6 +7,10 @@ use string_builder::Builder;
 pub fn string_is_valid_num<T: FromStr>(s: &str) -> bool {
     let num = s.parse::<T>();
     num.is_ok()
+}
+
+pub fn string_is_valid_numeric<T: Numeric>(s: &str) -> bool {
+    string_is_valid_num::<T>(s)
 }
 
 pub fn string_is_valid_f64(s: &str) -> bool {

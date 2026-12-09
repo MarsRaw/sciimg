@@ -1,7 +1,8 @@
 use crate::{matrix::Matrix, vector::Vector};
 use anyhow::{Result, anyhow};
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Quaternion {
     q0: f64,
     q1: f64,
