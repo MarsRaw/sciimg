@@ -1133,7 +1133,7 @@ impl Image {
         band_0_scaled.add_mut(&band_1_scaled);
         band_0_scaled.add_mut(&band_2_scaled);
 
-        let new_mono_image = match Image::new_from_buffer_mono(&band_0_scaled) {
+        let mut new_mono_image = match Image::new_from_buffer_mono(&band_0_scaled) {
             Ok(mono) => mono,
             Err(why) => {
                 return Err(anyhow!(
@@ -1142,6 +1142,9 @@ impl Image {
                 ));
             }
         };
+
+        new_mono_image.uses_alpha = self.uses_alpha;
+        new_mono_image.alpha = self.alpha.clone();
 
         Ok(new_mono_image)
     }
