@@ -1085,8 +1085,8 @@ impl Image {
         output::save_image_with_format(to_file, format, self)
     }
 
-    pub fn resize_to(&mut self, to_width: usize, to_height: usize) {
-        self.resize_to_with_filter(to_width, to_height, ResizeFilter::Lanczos3);
+    pub fn resize_to(&mut self, to_width: usize, to_height: usize) -> Result<()> {
+        self.resize_to_with_filter(to_width, to_height, ResizeFilter::Lanczos3)
     }
 
     pub fn resize_to_with_filter(
@@ -1094,7 +1094,7 @@ impl Image {
         to_width: usize,
         to_height: usize,
         filter: ResizeFilter,
-    ) {
+    ) -> Result<()> {
         self.bands = self
             .bands
             .iter()
@@ -1102,8 +1102,20 @@ impl Image {
                 resize::resize_to(b, to_width, to_height, filter).expect("Failed to resize image")
             })
             .collect();
+
+        self.alpha = resize::resize_mask(
+            &self.alpha,
+            self.width,
+            self.height,
+            to_width,
+            to_height,
+            filter,
+        )?;
+
         self.width = to_width;
         self.height = to_height;
+
+        Ok(())
     }
 
     pub fn to_grayscale(&self) -> Result<Self> {
