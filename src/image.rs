@@ -1103,14 +1103,18 @@ impl Image {
             })
             .collect();
 
-        self.alpha = resize::resize_mask(
-            &self.alpha,
-            self.width,
-            self.height,
-            to_width,
-            to_height,
-            filter,
-        )?;
+        // If the alpha mask capacity is zero, then we're not using an alpha mask and there's
+        // no need to resize it (indeed, you can't resize a zero-length array, so....)
+        if !self.alpha.is_empty() {
+            self.alpha = resize::resize_mask(
+                &self.alpha,
+                self.width,
+                self.height,
+                to_width,
+                to_height,
+                filter,
+            )?;
+        }
 
         self.width = to_width;
         self.height = to_height;
