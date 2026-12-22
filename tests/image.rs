@@ -1,4 +1,9 @@
-use sciimg::{decompanding, enums, enums::ImageMode, image::Image, imagebuffer::ImageBuffer};
+use sciimg::{
+    decompanding,
+    enums::{self, ImageMode},
+    image::{Image, NormalizeImage},
+    imagebuffer::ImageBuffer,
+};
 
 const M20_ZCAM_ECM_GRAY: &str =
     "tests/testdata/ZL0_0038_0670307360_057ECM_N0031392ZCAM08007_1100LUJ.png";

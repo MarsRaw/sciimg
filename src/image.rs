@@ -543,6 +543,7 @@ impl Image {
         self.alpha = ImageBuffer::buffer_to_mask(src);
     }
 
+    #[deprecated]
     pub fn calibrate_band2(
         &mut self,
         band: usize,
@@ -613,6 +614,8 @@ impl Image {
             .unwrap();
     }
 
+    #[deprecated]
+    #[allow(deprecated)]
     pub fn calibrate2(
         &mut self,
         flat_field: &Option<Image>,
@@ -625,6 +628,7 @@ impl Image {
         }
     }
 
+    #[deprecated]
     pub fn calibrate_band(
         &mut self,
         band: usize,
@@ -671,6 +675,8 @@ impl Image {
         }
     }
 
+    #[deprecated]
+    #[allow(deprecated)]
     pub fn calibrate(&mut self, flat_field: &Image, dark_field: &Image, dark_flat_field: &Image) {
         for i in 0..self.bands.len() {
             self.calibrate_band(i, flat_field, dark_field, dark_flat_field);
@@ -902,36 +908,6 @@ impl Image {
         (minval, maxval)
     }
 
-    pub fn normalize_between(&mut self, min: f32, max: f32) {
-        for i in 0..self.bands.len() {
-            self.bands[i] = self.bands[i].normalize(min, max).unwrap();
-        }
-    }
-
-    pub fn normalize_to_8bit_with_max(&mut self, max: f32) {
-        for i in 0..self.bands.len() {
-            self.bands[i] = self.bands[i]
-                .normalize_force_minmax(0.0, 255.0, 0.0, max)
-                .unwrap();
-            self.bands[i].clip_mut(0.0, 255.0);
-        }
-        self.mode = enums::ImageMode::U8BIT;
-    }
-
-    pub fn normalize_to_8bit_decorrelated(&mut self) {
-        self.normalize_decorrelated(255.0);
-        self.mode = enums::ImageMode::U8BIT;
-    }
-
-    pub fn normalize_to_12bit_with_max(&mut self, max12bit: f32, max: f32) {
-        for i in 0..self.bands.len() {
-            self.bands[i] = self.bands[i]
-                .normalize_force_minmax(0.0, max12bit, 0.0, max)
-                .unwrap();
-        }
-        self.mode = enums::ImageMode::U12BIT;
-    }
-
     pub fn convert_colorspace(
         &mut self,
         from_colorspace: color::ColorSpaceType,
@@ -981,147 +957,6 @@ impl Image {
         cloned
     }
 
-    pub fn normalize_to_with_min_max(
-        &mut self,
-        to_min: f32,
-        to_max: f32,
-        from_min: f32,
-        from_max: f32,
-    ) {
-        (0..self.bands.len()).for_each(|b| {
-            self.normalize_band_to_with_min_max(b, to_min, to_max, from_min, from_max);
-        })
-    }
-
-    pub fn normalize_band_to_with_min_max(
-        &mut self,
-        band: usize,
-        to_min: f32,
-        to_max: f32,
-        from_min: f32,
-        from_max: f32,
-    ) {
-        self.set_band(
-            &self
-                .get_band(band)
-                .normalize_force_minmax(to_min, to_max, from_min, from_max)
-                .unwrap(),
-            band,
-        );
-    }
-
-    pub fn normalize_decorrelated(&mut self, max: f32) {
-        let prepped = self.color_range_determine_prep();
-        for b in 0..3 {
-            let mm = prepped.get_band(b).get_min_max();
-            self.normalize_band_to_with_min_max(b, 0.0, max, mm.min, mm.max);
-        }
-
-        self.set_mode(enums::ImageMode::U16BIT);
-    }
-
-    pub fn normalize_to_with_max(&mut self, to_max: f32, max: f32) {
-        for i in 0..self.bands.len() {
-            self.bands[i] = self.bands[i]
-                .normalize_force_minmax(0.0, to_max, 0.0, max)
-                .unwrap();
-            self.bands[i].clip_mut(0.0, to_max);
-        }
-        self.mode = enums::ImageMode::U16BIT;
-    }
-
-    pub fn normalize_to_16bit_decorrelated(&mut self) {
-        self.normalize_decorrelated(65535.0);
-        self.mode = enums::ImageMode::U16BIT;
-    }
-
-    pub fn normalize_to_16bit_with_max(&mut self, max: f32) {
-        for i in 0..self.bands.len() {
-            self.bands[i] = self.bands[i]
-                .normalize_force_minmax(0.0, 65535.0, 0.0, max)
-                .unwrap();
-            self.bands[i].clip_mut(0.0, 65535.0);
-        }
-        self.mode = enums::ImageMode::U16BIT;
-    }
-
-    pub fn normalize_band_to_12bit(&mut self, band: usize, max12bit: f32) {
-        check_band_in_bounds!(band, self);
-        let mnmx = self.bands[band].get_min_max();
-        self.normalize_to_12bit_with_max(max12bit, mnmx.max);
-    }
-
-    pub fn normalize_to_12bit(&mut self, max12bit: f32) {
-        let (_, maxval) = self.get_min_max_all_channel();
-        self.normalize_to_12bit_with_max(max12bit, maxval);
-    }
-
-    pub fn normalize_to_8bit(&mut self) {
-        let (_, maxval) = self.get_min_max_all_channel();
-        self.normalize_to_8bit_with_max(maxval);
-    }
-
-    pub fn normalize_to_16bit(&mut self) {
-        let (_, maxval) = self.get_min_max_all_channel();
-        self.normalize_to_16bit_with_max(maxval);
-    }
-
-    pub fn normalize_16bit_to_8bit(&mut self) {
-        self.normalize_to_8bit_with_max(65535.0);
-    }
-
-    pub fn normalize_8bit_to_16bit(&mut self) {
-        self.normalize_to_16bit_with_max(255.0);
-    }
-
-    pub fn save<P: AsRef<Path>>(&self, to_file: P) -> Result<()> {
-        match output::get_default_output_format() {
-            Ok(format) => output::save_image_with_format(to_file, format, self),
-            Err(why) => Err(why),
-        }
-    }
-
-    pub fn save_with_format<P: AsRef<Path>>(&self, to_file: P, format: OutputFormat) -> Result<()> {
-        output::save_image_with_format(to_file, format, self)
-    }
-
-    pub fn resize_to(&mut self, to_width: usize, to_height: usize) -> Result<()> {
-        self.resize_to_with_filter(to_width, to_height, ResizeFilter::Lanczos3)
-    }
-
-    pub fn resize_to_with_filter(
-        &mut self,
-        to_width: usize,
-        to_height: usize,
-        filter: ResizeFilter,
-    ) -> Result<()> {
-        self.bands = self
-            .bands
-            .iter()
-            .map(|b| {
-                resize::resize_to(b, to_width, to_height, filter).expect("Failed to resize image")
-            })
-            .collect();
-
-        // If the alpha mask capacity is zero, then we're not using an alpha mask and there's
-        // no need to resize it (indeed, you can't resize a zero-length array, so....)
-        if !self.alpha.is_empty() {
-            self.alpha = resize::resize_mask(
-                &self.alpha,
-                self.width,
-                self.height,
-                to_width,
-                to_height,
-                filter,
-            )?;
-        }
-
-        self.width = to_width;
-        self.height = to_height;
-
-        Ok(())
-    }
-
     pub fn to_grayscale(&self) -> Result<Self> {
         if self.num_bands() == 1 {
             return Err(anyhow!("Cannot convert image to mono: Already mono"));
@@ -1163,5 +998,306 @@ impl Image {
         new_mono_image.alpha = self.alpha.clone();
 
         Ok(new_mono_image)
+    }
+}
+
+pub trait SaveImage {
+    fn save<P: AsRef<Path>>(&self, to_file: P) -> Result<()>;
+
+    fn save_with_format<P: AsRef<Path>>(&self, to_file: P, format: OutputFormat) -> Result<()>;
+}
+
+impl SaveImage for Image {
+    fn save<P: AsRef<Path>>(&self, to_file: P) -> Result<()> {
+        match output::get_default_output_format() {
+            Ok(format) => output::save_image_with_format(to_file, format, self),
+            Err(why) => Err(why),
+        }
+    }
+
+    fn save_with_format<P: AsRef<Path>>(&self, to_file: P, format: OutputFormat) -> Result<()> {
+        output::save_image_with_format(to_file, format, self)
+    }
+}
+
+pub trait ResizableImage {
+    fn resize_to(&mut self, to_width: usize, to_height: usize) -> Result<()>;
+
+    fn resize_to_with_filter(
+        &mut self,
+        to_width: usize,
+        to_height: usize,
+        filter: ResizeFilter,
+    ) -> Result<()>;
+}
+
+impl ResizableImage for Image {
+    fn resize_to(&mut self, to_width: usize, to_height: usize) -> Result<()> {
+        self.resize_to_with_filter(to_width, to_height, ResizeFilter::Lanczos3)
+    }
+
+    fn resize_to_with_filter(
+        &mut self,
+        to_width: usize,
+        to_height: usize,
+        filter: ResizeFilter,
+    ) -> Result<()> {
+        self.bands = self
+            .bands
+            .iter()
+            .map(|b| {
+                resize::resize_to(b, to_width, to_height, filter).expect("Failed to resize image")
+            })
+            .collect();
+
+        // If the alpha mask capacity is zero, then we're not using an alpha mask and there's
+        // no need to resize it (indeed, you can't resize a zero-length array, so....)
+        if !self.alpha.is_empty() {
+            self.alpha = resize::resize_mask(
+                &self.alpha,
+                self.width,
+                self.height,
+                to_width,
+                to_height,
+                filter,
+            )?;
+        }
+
+        self.width = to_width;
+        self.height = to_height;
+
+        Ok(())
+    }
+}
+
+/// A predefined set of supported downsampling levels.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Default)]
+pub enum DownsampleScale {
+    #[default]
+    ScaleFactor1,
+
+    ScaleFactor2,
+
+    ScaleFactor4,
+
+    ScaleFactor8,
+}
+
+impl DownsampleScale {
+    pub fn scalar(&self) -> usize {
+        match self {
+            Self::ScaleFactor1 => 1,
+            Self::ScaleFactor2 => 2,
+            Self::ScaleFactor4 => 4,
+            Self::ScaleFactor8 => 8,
+        }
+    }
+
+    pub fn from_scalar(scalar: usize) -> Result<Self> {
+        match scalar {
+            1 => Ok(Self::ScaleFactor1),
+            2 => Ok(Self::ScaleFactor2),
+            4 => Ok(Self::ScaleFactor4),
+            8 => Ok(Self::ScaleFactor8),
+            _ => Err(anyhow!("Invalid scale factor: {}", scalar)),
+        }
+    }
+}
+
+/// Similar to resizable but not.
+pub trait DownsampleImage {
+    fn downsample(&mut self, factor: DownsampleScale) -> Result<()>;
+    fn downsample_with_filter(
+        &mut self,
+        factor: DownsampleScale,
+        filter: ResizeFilter,
+    ) -> Result<()>;
+}
+
+impl DownsampleImage for Image {
+    fn downsample(&mut self, factor: DownsampleScale) -> Result<()> {
+        self.downsample_with_filter(factor, ResizeFilter::Lanczos3)
+    }
+
+    fn downsample_with_filter(
+        &mut self,
+        factor: DownsampleScale,
+        filter: ResizeFilter,
+    ) -> Result<()> {
+        if factor == DownsampleScale::ScaleFactor1 {
+            return Ok(());
+        }
+        let d_w = self.width / factor.scalar();
+        let d_h = self.height / factor.scalar();
+
+        self.resize_to_with_filter(d_w, d_h, filter)?;
+
+        Ok(())
+    }
+}
+
+pub trait NormalizeImage {
+    fn normalize_to_with_min_max(&mut self, to_min: f32, to_max: f32, from_min: f32, from_max: f32);
+
+    fn normalize_band_to_with_min_max(
+        &mut self,
+        band: usize,
+        to_min: f32,
+        to_max: f32,
+        from_min: f32,
+        from_max: f32,
+    );
+
+    fn normalize_decorrelated(&mut self, max: f32);
+
+    fn normalize_to_with_max(&mut self, to_max: f32, max: f32);
+
+    fn normalize_to_16bit_decorrelated(&mut self);
+
+    fn normalize_to_16bit_with_max(&mut self, max: f32);
+
+    fn normalize_band_to_12bit(&mut self, band: usize, max12bit: f32);
+
+    fn normalize_to_12bit(&mut self, max12bit: f32);
+
+    fn normalize_to_8bit(&mut self);
+
+    fn normalize_to_16bit(&mut self);
+
+    fn normalize_16bit_to_8bit(&mut self);
+
+    fn normalize_8bit_to_16bit(&mut self);
+
+    fn normalize_between(&mut self, min: f32, max: f32);
+
+    fn normalize_to_8bit_with_max(&mut self, max: f32);
+
+    fn normalize_to_8bit_decorrelated(&mut self);
+
+    fn normalize_to_12bit_with_max(&mut self, max12bit: f32, max: f32);
+}
+
+impl NormalizeImage for Image {
+    fn normalize_to_with_min_max(
+        &mut self,
+        to_min: f32,
+        to_max: f32,
+        from_min: f32,
+        from_max: f32,
+    ) {
+        (0..self.bands.len()).for_each(|b| {
+            self.normalize_band_to_with_min_max(b, to_min, to_max, from_min, from_max);
+        })
+    }
+
+    fn normalize_band_to_with_min_max(
+        &mut self,
+        band: usize,
+        to_min: f32,
+        to_max: f32,
+        from_min: f32,
+        from_max: f32,
+    ) {
+        self.set_band(
+            &self
+                .get_band(band)
+                .normalize_force_minmax(to_min, to_max, from_min, from_max)
+                .unwrap(),
+            band,
+        );
+    }
+
+    fn normalize_decorrelated(&mut self, max: f32) {
+        let prepped = self.color_range_determine_prep();
+        for b in 0..3 {
+            let mm = prepped.get_band(b).get_min_max();
+            self.normalize_band_to_with_min_max(b, 0.0, max, mm.min, mm.max);
+        }
+
+        self.set_mode(enums::ImageMode::U16BIT);
+    }
+
+    fn normalize_to_with_max(&mut self, to_max: f32, max: f32) {
+        for i in 0..self.bands.len() {
+            self.bands[i] = self.bands[i]
+                .normalize_force_minmax(0.0, to_max, 0.0, max)
+                .unwrap();
+            self.bands[i].clip_mut(0.0, to_max);
+        }
+        self.mode = enums::ImageMode::U16BIT;
+    }
+
+    fn normalize_to_16bit_decorrelated(&mut self) {
+        self.normalize_decorrelated(65535.0);
+        self.mode = enums::ImageMode::U16BIT;
+    }
+
+    fn normalize_to_16bit_with_max(&mut self, max: f32) {
+        for i in 0..self.bands.len() {
+            self.bands[i] = self.bands[i]
+                .normalize_force_minmax(0.0, 65535.0, 0.0, max)
+                .unwrap();
+            self.bands[i].clip_mut(0.0, 65535.0);
+        }
+        self.mode = enums::ImageMode::U16BIT;
+    }
+
+    fn normalize_band_to_12bit(&mut self, band: usize, max12bit: f32) {
+        check_band_in_bounds!(band, self);
+        let mnmx = self.bands[band].get_min_max();
+        self.normalize_to_12bit_with_max(max12bit, mnmx.max);
+    }
+
+    fn normalize_to_12bit(&mut self, max12bit: f32) {
+        let (_, maxval) = self.get_min_max_all_channel();
+        self.normalize_to_12bit_with_max(max12bit, maxval);
+    }
+
+    fn normalize_to_8bit(&mut self) {
+        let (_, maxval) = self.get_min_max_all_channel();
+        self.normalize_to_8bit_with_max(maxval);
+    }
+
+    fn normalize_to_16bit(&mut self) {
+        let (_, maxval) = self.get_min_max_all_channel();
+        self.normalize_to_16bit_with_max(maxval);
+    }
+
+    fn normalize_16bit_to_8bit(&mut self) {
+        self.normalize_to_8bit_with_max(65535.0);
+    }
+
+    fn normalize_8bit_to_16bit(&mut self) {
+        self.normalize_to_16bit_with_max(255.0);
+    }
+
+    fn normalize_between(&mut self, min: f32, max: f32) {
+        for i in 0..self.bands.len() {
+            self.bands[i] = self.bands[i].normalize(min, max).unwrap();
+        }
+    }
+
+    fn normalize_to_8bit_with_max(&mut self, max: f32) {
+        for i in 0..self.bands.len() {
+            self.bands[i] = self.bands[i]
+                .normalize_force_minmax(0.0, 255.0, 0.0, max)
+                .unwrap();
+            self.bands[i].clip_mut(0.0, 255.0);
+        }
+        self.mode = enums::ImageMode::U8BIT;
+    }
+
+    fn normalize_to_8bit_decorrelated(&mut self) {
+        self.normalize_decorrelated(255.0);
+        self.mode = enums::ImageMode::U8BIT;
+    }
+
+    fn normalize_to_12bit_with_max(&mut self, max12bit: f32, max: f32) {
+        for i in 0..self.bands.len() {
+            self.bands[i] = self.bands[i]
+                .normalize_force_minmax(0.0, max12bit, 0.0, max)
+                .unwrap();
+        }
+        self.mode = enums::ImageMode::U12BIT;
     }
 }
