@@ -96,7 +96,7 @@ impl Matrix {
             0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
         ];
 
-        for row in 0..3 {
+        for row in 0..4 {
             let ai0 = a.m[row];
             let ai1 = a.m[(1 << 2) + row];
             let ai2 = a.m[(2 << 2) + row];
